@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseStudio — Studio de Création Musicale</title>
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --surface: #141926;
+      --surface-2: #1c2336;
+      --surface-3: #252e46;
+      --text: #f4f6fb;
+      --muted: #939db8;
+      --accent: #7c5cff;
+      --accent-2: #00d4ff;
+      --gold: #f59e0b;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --border: rgba(255, 255, 255, 0.08);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    body.light-theme {
+      --bg: #f3f5fa;
+      --surface: #ffffff;
+      --surface-2: #eef2f9;
+      --surface-3: #e2e8f4;
+      --text: #0f172a;
+      --muted: #5b657d;
+      --accent: #6344f5;
+      --accent-2: #0284c7;
+      --gold: #d97706;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --border: rgba(15, 23, 42, 0.1);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .welcome-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 9, 16, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+
+    .welcome-overlay.show {
+      display: flex;
+    }
+
+    .welcome-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .welcome-card h2 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+    }
+
+    .welcome-card p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .avatar-picker {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .avatar-option {
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 1.3rem;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .avatar-option.selected {
+      border-color: var(--accent);
+      background: rgba(124, 92, 255, 0.2);
+      transform: scale(1.05);
+    }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input[type="text"]:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .pill.pro {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      border: none;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .view {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card h2, .card h3 {
+      margin: 0;
+      font-size: 1.02rem;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 13px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #5b3df5);
+      color: #fff;
+      border: none;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+      border: none;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+      border: none;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .stat-val {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--accent-2);
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .row-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .seq-scroll {
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .seq-grid {
+      min-width: 700px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .seq-row {
+      display: grid;
+      grid-template-columns: 162px repeat(16, 1fr);
+      gap: 5px;
+      align-items: center;
+    }
+
+    .track-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .track-box.muted-track {
+      opacity: 0.42;
+      border-style: dashed;
+    }
+
+    .mini-btn {
+      padding: 4px 7px;
+      font-size: 0.72rem;
+      border-radius: 7px;
+    }
+
+    .step-btn {
+      height: 38px;
+      padding: 0;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .step-btn:nth-child(4n + 2) {
+      border-left: 2px solid rgba(0, 212, 255, 0.35);
+    }
+
+    .step-btn.on {
+      background: linear-gradient(180deg, var(--accent), #5737eb);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .step-btn.playhead {
+      outline: 2px solid var(--accent-2);
+      outline-offset: 1px;
+    }
+
+    .piano-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+    }
+
+    .piano-key {
+      height: 52px;
+      background: var(--surface-2);
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .project-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .badge-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .badge-chip.unlocked {
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .progress-bar {
+      height: 10px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.3s ease;
+    }
+
+    .setting-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .premium-banner {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(124, 92, 255, 0.16));
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--surface-3);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 150;
+      box-shadow: var(--shadow);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px;
+      z-index: 90;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+      background: rgba(124, 92, 255, 0.12);
+    }
+
+    .nav-icon {
+      font-size: 1.05rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="welcomeOverlay" class="welcome-overlay">
+    <div class="welcome-card">
+      <h2>Bienvenue sur PulseStudio</h2>
+      <p>Choisissez votre avatar et votre pseudo pour démarrer votre studio musical.</p>
+      <div class="field">
+        <label>Avatar</label>
+        <div class="avatar-picker" id="welcomeAvatars"></div>
+      </div>
+      <div class="field">
+        <label for="welcomePseudo">Pseudo artiste</label>
+        <input type="text" id="welcomePseudo" placeholder="Ex: BeatMaker237" maxlength="24" />
+      </div>
+      <button id="welcomeSaveBtn" class="btn-primary" style="width: 100%; padding: 12px;">Entrer dans le studio</button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">♪</div>
+      <div>
+        <div class="brand-title">PulseStudio</div>
+        <div class="brand-sub" id="headerUser">Studio Mobile • Local</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="planBadge" class="pill">FREE</span>
+      <button id="quickThemeBtn" class="pill" title="Changer de thème">🌓</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="view-home" class="view active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 id="homeGreeting">Bonjour !</h2>
+            <div class="muted" id="homeSub">Prêt à composer votre prochain beat ?</div>
+          </div>
+          <button class="btn-primary" data-goto="studio">Ouvrir le Studio</button>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="statProjects">0</div>
+            <div class="stat-label">Projets sauvegardés</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statExports">0</div>
+            <div class="stat-label">Exports WAV</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statLevel">Niv. 1</div>
+            <div class="stat-label" id="statXpLabel">0 / 100 XP</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Modèles de beats rapides</h3>
+          <span class="muted">Chargement direct dans le Studio</span>
+        </div>
+        <div class="row-wrap">
+          <button data-load-preset="afro">🥁 Afro Groove (108 BPM)</button>
+          <button data-load-preset="trap">⚡ Trap / Drill (142 BPM)</button>
+          <button data-load-preset="house">🎛️ Electro / House (126 BPM)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Projets récents</h3>
+          <button class="mini-btn" data-goto="projects">Voir tout</button>
+        </div>
+        <div id="homeRecentProjects" class="list-stack"></div>
+      </div>
+
+      <div class="card">
+        <h3>💡 Astuce du jour</h3>
+        <p class="muted" id="dailyTip" style="margin: 6px 0 0;"></p>
+      </div>
+    </section>
+
+    <section id="view-studio" class="view">
+      <div class="card">
+        <div class="card-header">
+          <input type="text" id="projectTitleInput" placeholder="Nom du projet..." style="max-width: 240px;" />
+          <div class="row-wrap">
+            <button id="playStopBtn" class="btn-primary">▶ Lecture</button>
+            <button id="recordToggleBtn">⏺ Enreg. Pas</button>
+            <button id="saveProjectBtn" class="btn-success">💾 Sauver</button>
+            <button id="exportWavBtn">⬇ WAV</button>
+            <button id="clearGridBtn">Vider</button>
+          </div>
+        </div>
+
+        <div class="row-wrap" style="justify-content: space-between;">
+          <div class="row-wrap">
+            <span class="muted">BPM :</span>
+            <button id="bpmMinusBtn" class="mini-btn">−</button>
+            <strong id="bpmDisplay">110</strong>
+            <button id="bpmPlusBtn" class="mini-btn">+</button>
+          </div>
+          <div class="row-wrap">
+            <span class="muted">Vol :</span>
+            <input type="range" id="studioVolRange" min="0" max="100" value="80" style="width: 110px;" />
+            <span id="studioVolVal" class="muted">80%</span>
+          </div>
+          <div class="muted" style="font-size: 0.76rem;">Astuce : appui long sur une piste pour la couper (Mute).</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="seq-scroll">
+          <div id="sequencerGrid" class="seq-grid"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Clavier mélodique</h3>
+        <div id="pianoKeys" class="piano-grid" style="margin-top: 10px;"></div>
+      </div>
+    </section>
+
+    <section id="view-projects" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Bibliothèque de projets</h2>
+            <div class="muted" id="projectQuotaText">Mode Gratuit : max 5 projets sauvegardés</div>
+          </div>
+          <button id="newProjectBtn" class="btn-primary">+ Nouveau projet</button>
+        </div>
+        <div id="projectsList" class="list-stack"></div>
+      </div>
+    </section>
+
+    <section id="view-profile" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div class="row-wrap" style="gap: 12px;">
+            <div id="profileAvatarDisplay" style="font-size: 2.3rem;">🎧</div>
+            <div>
+              <h2 id="profileNameDisplay">Artiste</h2>
+              <div class="muted" id="profileBioDisplay">Producteur en herbe sur PulseStudio.</div>
+            </div>
+          </div>
+          <button id="editProfileToggleBtn">Modifier</button>
+        </div>
+
+        <div id="profileEditForm" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);">
+          <div class="field">
+            <label>Choisir un avatar</label>
+            <div class="avatar-picker" id="profileAvatars"></div>
+          </div>
+          <div class="field">
+            <label for="profileNameInput">Pseudo</label>
+            <input type="text" id="profileNameInput" maxlength="24" />
+          </div>
+          <div class="field">
+            <label for="profileBioInput">Bio</label>
+            <textarea id="profileBioInput" rows="2" maxlength="120"></textarea>
+          </div>
+          <button id="saveProfileBtn" class="btn-primary">Enregistrer le profil</button>
+        </div>
+
+        <div style="margin-top: 14px;">
+          <div class="row-wrap" style="justify-content: space-between; font-size: 0.84rem;">
+            <strong id="profileLevelText">Niveau 1</strong>
+            <span class="muted" id="profileXpText">0 / 100 XP</span>
+          </div>
+          <div class="progress-bar">
+            <div id="profileXpBar" class="progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Badges débloqués</h3>
+        <div id="badgesContainer" class="row-wrap" style="margin-top: 10px;"></div>
+      </div>
+
+      <div class="card">
+        <h3>Statistiques de création</h3>
+        <div class="stats-grid" style="margin-top: 10px;">
+          <div class="stat-box">
+            <div class="stat-val" id="profStatSaved">0</div>
+            <div class="stat-label">Projets</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="profStatExports">0</div>
+            <div class="stat-label">Exports WAV</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="profStatBeats">0</div>
+            <div class="stat-label">Beats créés</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view">
+      <div class="premium-banner">
+        <div>
+          <strong style="font-size: 1rem;">⭐ PulseStudio PRO (Licence Locale)</strong>
+          <div class="muted" id="premiumStatusText">Projets illimités, exports illimités et déblocage de tous les badges.</div>
+        </div>
+        <div class="row-wrap">
+          <button id="openLicenseBtn" class="btn-gold">Activer un code PRO</button>
+          <button id="lockProBtn" class="mini-btn" style="display: none;">Verrouiller PRO</button>
+        </div>
+      </div>
+
+      <div id="licenseBox" class="card" style="display: none;">
+        <h3>Activation de licence PRO</h3>
+        <p class="muted">Entrez votre code d'activation PRO pour débloquer la version complète sur cet appareil.</p>
+        <div class="row-wrap" style="margin-top: 10px;">
+          <input type="text" id="licenseCodeInput" placeholder="Ex: PULSE-PRO-2026" style="max-width: 240px;" />
+          <button id="activateCodeBtn" class="btn-primary">Valider le code</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Réglages de l'application</h2>
+
+        <div class="setting-row">
+          <div>
+            <strong>Thème d'affichage</strong>
+            <div class="muted">Automatique (système), Sombre ou Clair</div>
+          </div>
+          <select id="themeSelect" style="max-width: 170px;">
+            <option value="auto">Automatique</option>
+            <option value="dark">Sombre</option>
+            <option value="light">Clair</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Volume par défaut</strong>
+            <div class="muted">Appliqué à l'ouverture du studio</div>
+          </div>
+          <div class="row-wrap">
+            <input type="range" id="defaultVolRange" min="0" max="100" value="80" />
+            <span id="defaultVolLabel">80%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Vibrations tactiles</strong>
+            <div class="muted">Retour haptique léger sur mobile</div>
+          </div>
+          <input type="checkbox" id="vibrationCheck" checked />
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Sauvegarde des données</strong>
+            <div class="muted">Exporter ou réinitialiser vos données locales</div>
+          </div>
+          <div class="row-wrap">
+            <button id="exportJsonBtn">Exporter JSON</button>
+            <button id="resetAppBtn" class="btn-danger">Réinitialiser</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-goto="home">
+      <span class="nav-icon">🏠</span>
+      <span>Accueil</span>
+    </button>
+    <button class="nav-btn" data-goto="studio">
+      <span class="nav-icon">🎛️</span>
+      <span>Studio</span>
+    </button>
+    <button class="nav-btn" data-goto="projects">
+      <span class="nav-icon">📁</span>
+      <span>Projets</span>
+    </button>
+    <button class="nav-btn" data-goto="profile">
+      <span class="nav-icon">👤</span>
+      <span>Profil</span>
+    </button>
+    <button class="nav-btn" data-goto="settings">
+      <span class="nav-icon">⚙️</span>
+      <span>Réglages</span>
+    </button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "pulsestudio_v1_data";
+    const FREE_PROJECT_LIMIT = 5;
+    const FREE_EXPORT_LIMIT = 3;
+    const VALID_PRO_CODES = ["PULSE-PRO-2026", "STUDIO237-PRO", "BEATMAKER-VIP"];
+
+    const AVATARS = ["🎧", "🎹", "🔥", "⚡", "🎤", "🚀"];
+    const TIPS = [
+      "Faites un appui long sur le nom d'une piste dans le Studio pour la couper (Mute) pendant l'écoute.",
+      "Alternez Kick et Basse sur les temps forts pour donner plus d'impact à vos beats Afro ou Trap.",
+      "Sauvegardez régulièrement vos variations de rythme dans l'onglet Projets pour gagner de l'XP."
+    ];
+
+    const TRACKS = [
+      { id: "kick", name: "Kick", type: "drum" },
+      { id: "snare", name: "Snare / Clap", type: "drum" },
+      { id: "hat", name: "Hi-Hat", type: "drum" },
+      { id: "bass", name: "Basse (C2)", freq: 65.41, type: "bass" },
+      { id: "lead1", name: "Synth C4", freq: 261.63, type: "lead" },
+      { id: "lead2", name: "Synth Eb4", freq: 311.13, type: "lead" },
+      { id: "lead3", name: "Synth G4", freq: 392.00, type: "lead" },
+      { id: "lead4", name: "Synth Bb4", freq: 466.16, type: "lead" }
+    ];
+
+    const NOTES = [
+      { label: "C4", freq: 261.63 },
+      { label: "D4", freq: 293.66 },
+      { label: "Eb4", freq: 311.13 },
+      { label: "F4", freq: 349.23 },
+      { label: "G4", freq: 392.00 },
+      { label: "Ab4", freq: 415.30 },
+      { label: "Bb4", freq: 466.16 },
+      { label: "C5", freq: 523.25 }
+    ];
+
+    const STEPS = 16;
+
+    function createEmptyPattern() {
+      const obj = {};
+      TRACKS.forEach(t => { obj[t.id] = Array(STEPS).fill(false); });
+      return obj;
+    }
+
+    function defaultState() {
+      return {
+        onboarded: false,
+        isPro: false,
+        profile: {
+          name: "Artiste",
+          avatar: "🎧",
+          bio: "Producteur musical sur PulseStudio.",
+          xp: 0,
+          beatsCreated: 0
+        },
+        settings: {
+          theme: "auto",
+          defaultVolume: 80,
+          vibration: true
+        },
+        exportsCount: 0,
+        projects: [
+          {
+            id: "proj_demo_afro",
+            title: "Afro Starter",
+            bpm: 108,
+            updatedAt: Date.now(),
+            favorite: true,
+            pattern: presetPattern("afro")
+          }
+        ],
+        currentProject: {
+          id: null,
+          title: "Nouveau Beat",
+          bpm: 108,
+          pattern: presetPattern("afro")
+        }
+      };
+    }
+
+    function presetPattern(type) {
+      const p = createEmptyPattern();
+      if (type === "afro") {
+        p.kick = [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,0,1,0].map(Boolean);
+        p.snare = [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1].map(Boolean);
+        p.hat = [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1].map(Boolean);
+        p.bass = [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,1,0,0].map(Boolean);
+        p.lead1 = [1,0,0,0, 0,0,1,0, 0,0,0,0, 1,0,0,0].map(Boolean);
+        p.lead3 = [0,0,1,0, 0,0,0,0, 1,0,0,0, 0,0,1,0].map(Boolean);
+      } else if (type === "trap") {
+        p.kick = [1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0].map(Boolean);
+        p.snare = [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0].map(Boolean);
+        p.hat = [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1].map(Boolean);
+        p.bass = [1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,1,0].map(Boolean);
+        p.lead2 = [1,0,0,1, 0,0,1,0, 0,0,0,0, 0,0,0,0].map(Boolean);
+        p.lead4 = [0,0,0,0, 0,0,0,0, 1,0,0,1, 0,0,1,0].map(Boolean);
+      } else if (type === "house") {
+        p.kick = [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0].map(Boolean);
+        p.snare = [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0].map(Boolean);
+        p.hat = [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0].map(Boolean);
+        p.bass = [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0].map(Boolean);
+        p.lead1 = [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,1,0,0].map(Boolean);
+        p.lead2 = [0,0,0,0, 1,0,0,0, 0,0,0,0, 0,0,1,0].map(Boolean);
+      }
+      return p;
+    }
+
+    let state = loadState();
+    let audioCtx = null;
+    let masterGain = null;
+    let isPlaying = false;
+    let isStepRecording = false;
+    let currentStep = 0;
+    let playTimer = null;
+    const mutedTracks = new Set();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed, profile: { ...defaultState().profile, ...(parsed.profile || {}) }, settings: { ...defaultState().settings, ...(parsed.settings || {}) } };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function vibrate(ms = 12) {
+      if (state.settings.vibration && navigator.vibrate) {
+        navigator.vibrate(ms);
+      }
+    }
+
+    function addXp(amount) {
+      state.profile.xp += amount;
+      saveState();
+      renderAll();
+    }
+
+    function getLevelInfo(xp) {
+      const level = Math.floor(xp / 100) + 1;
+      const intoLevel = xp % 100;
+      return { level, intoLevel, needed: 100 };
+    }
+
+    function applyTheme() {
+      const mode = state.settings.theme;
+      let useLight = false;
+      if (mode === "light") useLight = true;
+      else if (mode === "auto") {
+        useLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      }
+      document.body.classList.toggle("light-theme", useLight);
+    }
+
+    function goTo(viewName) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.add("active");
+
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.goto === viewName);
+      });
+      renderAll();
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = (state.settings.defaultVolume ?? 80) / 100;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playTrackSound(ctx, dest, track, time) {
+      if (track.id === "kick") {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(140, time);
+        osc.frequency.exponentialRampToValueAtTime(38, time + 0.14);
+        gain.gain.setValueAtTime(0.9, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
+        osc.connect(gain); gain.connect(dest);
+        osc.start(time); osc.stop(time + 0.19);
+      } else if (track.id === "snare") {
+        const len = Math.floor(ctx.sampleRate * 0.14);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const hp = ctx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.value = 900;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.45, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+        src.connect(hp); hp.connect(gain); gain.connect(dest);
+        src.start(time);
+      } else if (track.id === "hat") {
+        const len = Math.floor(ctx.sampleRate * 0.05);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const hp = ctx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.value = 6000;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.22, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
+        src.connect(hp); hp.connect(gain); gain.connect(dest);
+        src.start(time);
+      } else if (track.type === "bass") {
+        const osc = ctx.createOscillator();
+        const lp = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(track.freq, time);
+        lp.type = "lowpass";
+        lp.frequency.setValueAtTime(420, time);
+        gain.gain.setValueAtTime(0.32, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
+        osc.connect(lp); lp.connect(gain); gain.connect(dest);
+        osc.start(time); osc.stop(time + 0.23);
+      } else {
+        playNote(ctx, dest, track.freq, time, 0.18, "triangle", 0.25);
+      }
+    }
+
+    function playNote(ctx, dest, freq, time, dur = 0.28, wave = "triangle", peak = 0.28) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, time);
+      gain.gain.setValueAtTime(peak, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+      osc.connect(gain); gain.connect(dest);
+      osc.start(time); osc.stop(time + dur + 0.02);
+    }
+
+    function highlightPlayhead(step) {
+      document.querySelectorAll(".step-btn.playhead").forEach(el => el.classList.remove("playhead"));
+      if (step !== null) {
+        document.querySelectorAll(`.step-btn[data-step="${step}"]`).forEach(el => el.classList.add("playhead"));
+      }
+    }
+
+    function tickSequencer() {
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      highlightPlayhead(currentStep);
+
+      TRACKS.forEach(track => {
+        if (!mutedTracks.has(track.id) && state.currentProject.pattern[track.id]?.[currentStep]) {
+          playTrackSound(audioCtx, masterGain, track, now);
+        }
+      });
+
+      currentStep = (currentStep + 1) % STEPS;
+    }
+
+    function startSequencer() {
+      if (isPlaying) return;
+      ensureAudio();
+      isPlaying = true;
+      currentStep = 0;
+      document.getElementById("playStopBtn").textContent = "⏹ Stop";
+      const stepMs = ((60 / state.currentProject.bpm) / 4) * 1000;
+      tickSequencer();
+      playTimer = setInterval(tickSequencer, stepMs);
+    }
+
+    function stopSequencer() {
+      isPlaying = false;
+      clearInterval(playTimer);
+      playTimer = null;
+      document.getElementById("playStopBtn").textContent = "▶ Lecture";
+      highlightPlayhead(null);
+    }
+
+    function restartSequencerIfPlaying() {
+      if (isPlaying) {
+        stopSequencer();
+        startSequencer();
+      }
+    }
+
+    function buildSequencerGrid() {
+      const grid = document.getElementById("sequencerGrid");
+      grid.innerHTML = "";
+
+      TRACKS.forEach(track => {
+        const row = document.createElement("div");
+        row.className = "seq-row";
+
+        const box = document.createElement("div");
+        box.className = "track-box" + (mutedTracks.has(track.id) ? " muted-track" : "");
+        box.innerHTML = `<span>${track.name}</span>`;
+
+        let pressTimer = null;
+        let longPressed = false;
+
+        box.addEventListener("pointerdown", () => {
+          longPressed = false;
+          pressTimer = setTimeout(() => {
+            longPressed = true;
+            if (mutedTracks.has(track.id)) {
+              mutedTracks.delete(track.id);
+              showToast(`${track.name} réactivée`);
+            } else {
+              mutedTracks.add(track.id);
+              showToast(`${track.name} coupée (Mute)`);
+            }
+            box.classList.toggle("muted-track", mutedTracks.has(track.id));
+            vibrate(20);
+          }, 450);
+        });
+
+        box.addEventListener("pointerup", () => clearTimeout(pressTimer));
+        box.addEventListener("pointerleave", () => clearTimeout(pressTimer));
+
+        const previewBtn = document.createElement("button");
+        previewBtn.className = "mini-btn";
+        previewBtn.textContent = "♪";
+        previewBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (longPressed) return;
+          ensureAudio();
+          playTrackSound(audioCtx, masterGain, track, audioCtx.currentTime);
+        });
+        box.appendChild(previewBtn);
+        row.appendChild(box);
+
+        for (let s = 0; s < STEPS; s++) {
+          const btn = document.createElement("button");
+          btn.className = "step-btn" + (state.currentProject.pattern[track.id]?.[s] ? " on" : "");
+          btn.dataset.track = track.id;
+          btn.dataset.step = s;
+          btn.addEventListener("click", () => {
+            const val = !state.currentProject.pattern[track.id][s];
+            state.currentProject.pattern[track.id][s] = val;
+            btn.classList.toggle("on", val);
+            vibrate(10);
+            saveState();
+          });
+          row.appendChild(btn);
+        }
+
+        grid.appendChild(row);
+      });
+    }
+
+    function syncSequencerButtons() {
+      TRACKS.forEach(track => {
+        for (let s = 0; s < STEPS; s++) {
+          const btn = document.querySelector(`.step-btn[data-track="${track.id}"][data-step="${s}"]`);
+          if (btn) btn.classList.toggle("on", Boolean(state.currentProject.pattern[track.id]?.[s]));
+        }
+      });
+    }
+
+    function buildPiano() {
+      const container = document.getElementById("pianoKeys");
+      container.innerHTML = "";
+      NOTES.forEach(n => {
+        const key = document.createElement("button");
+        key.className = "piano-key";
+        key.textContent = n.label;
+        key.addEventListener("click", () => {
+          ensureAudio();
+          playNote(audioCtx, masterGain, n.freq, audioCtx.currentTime);
+          if (isStepRecording) {
+            const targetStep = isPlaying ? currentStep : 0;
+            const matchingTrack = TRACKS.find(t => t.type === "lead" && Math.abs(t.freq - n.freq) < 1) || TRACKS[4];
+            state.currentProject.pattern[matchingTrack.id][targetStep] = true;
+            syncSequencerButtons();
+            saveState();
+            showToast(`Note ${n.label} ajoutée au pas ${targetStep + 1}`);
+          }
+        });
+        container.appendChild(key);
+      });
+    }
+
+    async function exportProjectWav() {
+      if (!state.isPro && state.exportsCount >= FREE_EXPORT_LIMIT) {
+        showToast("Limite d'exports gratuits atteinte. Activez PRO dans Réglages.");
+        goTo("settings");
+        return;
+      }
+
+      ensureAudio();
+      const bpm = state.currentProject.bpm;
+      const sampleRate = 44100;
+      const stepSec = (60 / bpm) / 4;
+      const totalSteps = STEPS * 2;
+      const duration = totalSteps * stepSec + 0.4;
+
+      const offline = new OfflineAudioContext(1, Math.ceil(sampleRate * duration), sampleRate);
+      const gain = offline.createGain();
+      gain.gain.value = (Number(document.getElementById("studioVolRange").value) || 80) / 100;
+      gain.connect(offline.destination);
+
+      for (let i = 0; i < totalSteps; i++) {
+        const stepIdx = i % STEPS;
+        const t = i * stepSec;
+        TRACKS.forEach(track => {
+          if (!mutedTracks.has(track.id) && state.currentProject.pattern[track.id]?.[stepIdx]) {
+            playTrackSound(offline, gain, track, t);
+          }
+        });
+      }
+
+      const rendered = await offline.startRendering();
+      const wavBlob = bufferToWavBlob(rendered);
+      const url = URL.createObjectURL(wavBlob);
+      const a = document.createElement("a");
+      const safeName = (state.currentProject.title || "beat").toLowerCase().replace(/[^a-z0-9-_]+/gi, "-");
+      a.href = url;
+      a.download = `${safeName}-${bpm}bpm.wav`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      state.exportsCount += 1;
+      addXp(25);
+      showToast("Fichier WAV exporté (+25 XP)");
+    }
+
+    function bufferToWavBlob(buffer) {
+      const samples = buffer.getChannelData(0);
+      const dataSize = samples.length * 2;
+      const ab = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(ab);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, buffer.sampleRate, true);
+      view.setUint32(28, buffer.sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, dataSize, true);
+
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        offset += 2;
+      }
+      return new Blob([view], { type: "audio/wav" });
+    }
+
+    function saveCurrentProject() {
+      const title = (document.getElementById("projectTitleInput").value || "").trim() || "Beat sans titre";
+      state.currentProject.title = title;
+
+      const existingIdx = state.projects.findIndex(p => p.id === state.currentProject.id);
+      if (existingIdx >= 0) {
+        state.projects[existingIdx] = {
+          ...state.projects[existingIdx],
+          title,
+          bpm: state.currentProject.bpm,
+          updatedAt: Date.now(),
+          pattern: JSON.parse(JSON.stringify(state.currentProject.pattern))
+        };
+        saveState();
+        showToast("Projet mis à jour");
+      } else {
+        if (!state.isPro && state.projects.length >= FREE_PROJECT_LIMIT) {
+          showToast(`Limite de ${FREE_PROJECT_LIMIT} projets en version gratuite. Passez PRO dans Réglages.`);
+          goTo("settings");
+          return;
+        }
+        const newId = "proj_" + Date.now();
+        state.currentProject.id = newId;
+        state.projects.unshift({
+          id: newId,
+          title,
+          bpm: state.currentProject.bpm,
+          updatedAt: Date.now(),
+          favorite: false,
+          pattern: JSON.parse(JSON.stringify(state.currentProject.pattern))
+        });
+        state.profile.beatsCreated += 1;
+        addXp(20);
+        showToast("Nouveau projet sauvegardé (+20 XP)");
+      }
+    }
+
+    function openProject(id) {
+      const found = state.projects.find(p => p.id === id);
+      if (!found) return;
+      stopSequencer();
+      state.currentProject = {
+        id: found.id,
+        title: found.title,
+        bpm: found.bpm,
+        pattern: JSON.parse(JSON.stringify(found.pattern))
+      };
+      saveState();
+      goTo("studio");
+      showToast(`Projet "${found.title}" chargé`);
+    }
+
+    function renderProjects() {
+      const list = document.getElementById("projectsList");
+      const quota = document.getElementById("projectQuotaText");
+      quota.textContent = state.isPro
+        ? `Mode PRO : projets illimités (${state.projects.length} enregistrés)`
+        : `Mode Gratuit : ${state.projects.length} / ${FREE_PROJECT_LIMIT} projets utilisés`;
+
+      if (!state.projects.length) {
+        list.innerHTML = `<div class="muted">Aucun projet sauvegardé pour le moment.</div>`;
+        return;
+      }
+
+      list.innerHTML = "";
+      state.projects.forEach(proj => {
+        const item = document.createElement("div");
+        item.className = "project-item";
+        const dateStr = new Date(proj.updatedAt).toLocaleDateString("fr-FR");
+        item.innerHTML = `
+          <div>
+            <strong>${proj.favorite ? "⭐ " : ""}${escapeHtml(proj.title)}</strong>
+            <div class="muted">${proj.bpm} BPM • Modifié le ${dateStr}</div>
+          </div>
+          <div class="row-wrap">
+            <button class="mini-btn btn-primary" data-open="${proj.id}">Ouvrir</button>
+            <button class="mini-btn" data-fav="${proj.id}">${proj.favorite ? "Retirer fav" : "Favori"}</button>
+            <button class="mini-btn" data-dup="${proj.id}">Dupliquer</button>
+            <button class="mini-btn btn-danger" data-del="${proj.id}">Suppr.</button>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+
+      list.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openProject(b.dataset.open)));
+      list.querySelectorAll("[data-fav]").forEach(b => b.addEventListener("click", () => {
+        const p = state.projects.find(x => x.id === b.dataset.fav);
+        if (p) { p.favorite = !p.favorite; saveState(); renderAll(); }
+      }));
+      list.querySelectorAll("[data-dup]").forEach(b => b.addEventListener("click", () => {
+        const p = state.projects.find(x => x.id === b.dataset.dup);
+        if (!p) return;
+        if (!state.isPro && state.projects.length >= FREE_PROJECT_LIMIT) {
+          showToast("Limite de projets atteinte en version gratuite.");
+          return;
+        }
+        state.projects.unshift({ ...JSON.parse(JSON.stringify(p)), id: "proj_" + Date.now(), title: p.title + " (Copie)", updatedAt: Date.now() });
+        saveState();
+        renderAll();
+        showToast("Projet dupliqué");
+      }));
+      list.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+        state.projects = state.projects.filter(x => x.id !== b.dataset.del);
+        if (state.currentProject.id === b.dataset.del) state.currentProject.id = null;
+        saveState();
+        renderAll();
+        showToast("Projet supprimé");
+      }));
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function renderAll() {
+      applyTheme();
+      const lvl = getLevelInfo(state.profile.xp);
+
+      document.getElementById("headerUser").textContent = `${state.profile.avatar} ${state.profile.name} • Niv. ${lvl.level}`;
+      const planBadge = document.getElementById("planBadge");
+      planBadge.textContent = state.isPro ? "PRO" : "FREE";
+      planBadge.className = state.isPro ? "pill pro" : "pill";
+
+      document.getElementById("homeGreeting").textContent = `Salut ${state.profile.name} ${state.profile.avatar}`;
+      document.getElementById("statProjects").textContent = state.projects.length;
+      document.getElementById("statExports").textContent = state.exportsCount;
+      document.getElementById("statLevel").textContent = `Niv. ${lvl.level}`;
+      document.getElementById("statXpLabel").textContent = `${lvl.intoLevel} / ${lvl.needed} XP`;
+      document.getElementById("dailyTip").textContent = TIPS[new Date().getDate() % TIPS.length];
+
+      const recentBox = document.getElementById("homeRecentProjects");
+      recentBox.innerHTML = "";
+      if (!state.projects.length) {
+        recentBox.innerHTML = `<div class="muted">Aucun projet récent.</div>`;
+      } else {
+        state.projects.slice(0, 3).forEach(p => {
+          const div = document.createElement("div");
+          div.className = "project-item";
+          div.innerHTML = `
+            <div><strong>${escapeHtml(p.title)}</strong><div class="muted">${p.bpm} BPM</div></div>
+            <button class="mini-btn" data-open-recent="${p.id}">Charger</button>
+          `;
+          recentBox.appendChild(div);
+        });
+        recentBox.querySelectorAll("[data-open-recent]").forEach(b => b.addEventListener("click", () => openProject(b.dataset.openRecent)));
+      }
+
+      document.getElementById("projectTitleInput").value = state.currentProject.title;
+      document.getElementById("bpmDisplay").textContent = state.currentProject.bpm;
+      syncSequencerButtons();
+      renderProjects();
+
+      document.getElementById("profileAvatarDisplay").textContent = state.profile.avatar;
+      document.getElementById("profileNameDisplay").textContent = state.profile.name;
+      document.getElementById("profileBioDisplay").textContent = state.profile.bio;
+      document.getElementById("profileLevelText").textContent = `Niveau ${lvl.level} (${state.profile.xp} XP total)`;
+      document.getElementById("profileXpText").textContent = `${lvl.intoLevel} / ${lvl.needed} XP`;
+      document.getElementById("profileXpBar").style.width = `${lvl.intoLevel}%`;
+      document.getElementById("profStatSaved").textContent = state.projects.length;
+      document.getElementById("profStatExports").textContent = state.exportsCount;
+      document.getElementById("profStatBeats").textContent = state.profile.beatsCreated;
+
+      const badges = [
+        { label: "🎛️ Premier Beat", ok: state.profile.beatsCreated >= 1 || state.projects.length >= 1 },
+        { label: "💾 Collectionneur (3+ projets)", ok: state.projects.length >= 3 },
+        { label: "🔊 Ingénieur WAV (1+ export)", ok: state.exportsCount >= 1 },
+        { label: "⭐ Membre PRO", ok: state.isPro }
+      ];
+      const badgesEl = document.getElementById("badgesContainer");
+      badgesEl.innerHTML = badges.map(b => `<span class="badge-chip ${b.ok ? "unlocked" : ""}">${b.label} ${b.ok ? "✓" : "🔒"}</span>`).join("");
+
+      document.getElementById("themeSelect").value = state.settings.theme;
+      document.getElementById("defaultVolRange").value = state.settings.defaultVolume;
+      document.getElementById("defaultVolLabel").textContent = `${state.settings.defaultVolume}%`;
+      document.getElementById("vibrationCheck").checked = Boolean(state.settings.vibration);
+      document.getElementById("premiumStatusText").textContent = state.isPro
+        ? "Licence PRO active sur cet appareil : projets et exports illimités."
+        : `Mode Gratuit actif (${state.projects.length}/${FREE_PROJECT_LIMIT} projets, ${state.exportsCount}/${FREE_EXPORT_LIMIT} exports).`;
+      document.getElementById("lockProBtn").style.display = state.isPro ? "inline-block" : "none";
+    }
+
+    function setupOnboarding() {
+      const picker = document.getElementById("welcomeAvatars");
+      let chosenAvatar = AVATARS[0];
+      picker.innerHTML = "";
+      AVATARS.forEach(av => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "avatar-option" + (av === chosenAvatar ? " selected" : "");
+        btn.textContent = av;
+        btn.addEventListener("click", () => {
+          chosenAvatar = av;
+          picker.querySelectorAll(".avatar-option").forEach(x => x.classList.remove("selected"));
+          btn.classList.add("selected");
+        });
+        picker.appendChild(btn);
+      });
+
+      if (!state.onboarded) {
+        document.getElementById("welcomeOverlay").classList.add("show");
+      }
+
+      document.getElementById("welcomeSaveBtn").addEventListener("click", () => {
+        const pseudo = (document.getElementById("welcomePseudo").value || "").trim() || "Artiste";
+        state.profile.name = pseudo;
+        state.profile.avatar = chosenAvatar;
+        state.onboarded = true;
+        saveState();
+        document.getElementById("welcomeOverlay").classList.remove("show");
+        renderAll();
+        showToast(`Bienvenue ${pseudo} !`);
+      });
+    }
+
+    document.querySelectorAll("[data-goto]").forEach(el => {
+      el.addEventListener("click", () => goTo(el.dataset.goto));
+    });
+
+    document.querySelectorAll("[data-load-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const type = btn.dataset.loadPreset;
+        stopSequencer();
+        state.currentProject = {
+          id: null,
+          title: `Beat ${type.toUpperCase()}`,
+          bpm: type === "afro" ? 108 : type === "trap" ? 142 : 126,
+          pattern: presetPattern(type)
+        };
+        saveState();
+        goTo("studio");
+        showToast(`Modèle ${type.toUpperCase()} chargé`);
+      });
+    });
+
+    document.getElementById("playStopBtn").addEventListener("click", () => {
+      if (isPlaying) stopSequencer();
+      else startSequencer();
+    });
+
+    document.getElementById("recordToggleBtn").addEventListener("click", (e) => {
+      isStepRecording = !isStepRecording;
+      e.target.textContent = isStepRecording ? "⏺ Enreg. ACTIF" : "⏺ Enreg. Pas";
+      showToast(isStepRecording ? "Touchez une note du clavier pour l'ajouter au pas" : "Enregistrement pas désactivé");
+    });
+
+    document.getElementById("bpmMinusBtn").addEventListener("click", () => {
+      state.currentProject.bpm = Math.max(70, state.currentProject.bpm - 2);
+      document.getElementById("bpmDisplay").textContent = state.currentProject.bpm;
+      saveState();
+      restartSequencerIfPlaying();
+    });
+
+    document.getElementById("bpmPlusBtn").addEventListener("click", () => {
+      state.currentProject.bpm = Math.min(180, state.currentProject.bpm + 2);
+      document.getElementById("bpmDisplay").textContent = state.currentProject.bpm;
+      saveState();
+      restartSequencerIfPlaying();
+    });
+
+    document.getElementById("studioVolRange").addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      document.getElementById("studioVolVal").textContent = `${v}%`;
+      if (masterGain) masterGain.gain.value = v / 100;
+    });
+
+    document.getElementById("clearGridBtn").addEventListener("click", () => {
+      state.currentProject.pattern = createEmptyPattern();
+      syncSequencerButtons();
+      saveState();
+      showToast("Grille vidée");
+    });
+
+    document.getElementById("saveProjectBtn").addEventListener("click", saveCurrentProject);
+    document.getElementById("exportWavBtn").addEventListener("click", exportProjectWav);
+
+    document.getElementById("newProjectBtn").addEventListener("click", () => {
+      stopSequencer();
+      state.currentProject = {
+        id: null,
+        title: "Nouveau Beat",
+        bpm: 115,
+        pattern: createEmptyPattern()
+      };
+      saveState();
+      goTo("studio");
+    });
+
+    document.getElementById("editProfileToggleBtn").addEventListener("click", () => {
+      const form = document.getElementById("profileEditForm");
+      const open = form.style.display === "none";
+      form.style.display = open ? "block" : "none";
+      if (open) {
+        document.getElementById("profileNameInput").value = state.profile.name;
+        document.getElementById("profileBioInput").value = state.profile.bio;
+        const pAvatars = document.getElementById("profileAvatars");
+        pAvatars.innerHTML = "";
+        AVATARS.forEach(av => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "avatar-option" + (av === state.profile.avatar ? " selected" : "");
+          btn.textContent = av;
+          btn.addEventListener("click", () => {
+            state.profile.avatar = av;
+            pAvatars.querySelectorAll(".avatar-option").forEach(x => x.classList.remove("selected"));
+            btn.classList.add("selected");
+          });
+          pAvatars.appendChild(btn);
+        });
+      }
+    });
+
+    document.getElementById("saveProfileBtn").addEventListener("click", () => {
+      state.profile.name = (document.getElementById("profileNameInput").value || "").trim() || "Artiste";
+      state.profile.bio = (document.getElementById("profileBioInput").value || "").trim() || "Producteur musical sur PulseStudio.";
+      saveState();
+      document.getElementById("profileEditForm").style.display = "none";
+      renderAll();
+      showToast("Profil enregistré");
+    });
+
+    document.getElementById("quickThemeBtn").addEventListener("click", () => {
+      state.settings.theme = document.body.classList.contains("light-theme") ? "dark" : "light";
+      saveState();
+      applyTheme();
+    });
+
+    document.getElementById("themeSelect").addEventListener("change", (e) => {
+      state.settings.theme = e.target.value;
+      saveState();
+      applyTheme();
+    });
+
+    document.getElementById("defaultVolRange").addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      state.settings.defaultVolume = v;
+      document.getElementById("defaultVolLabel").textContent = `${v}%`;
+      if (masterGain) masterGain.gain.value = v / 100;
+      saveState();
+    });
+
+    document.getElementById("vibrationCheck").addEventListener("change", (e) => {
+      state.settings.vibration = e.target.checked;
+      saveState();
+    });
+
+    document.getElementById("openLicenseBtn").addEventListener("click", () => {
+      const box = document.getElementById("licenseBox");
+      box.style.display = box.style.display === "none" ? "block" : "none";
+    });
+
+    document.getElementById("activateCodeBtn").addEventListener("click", () => {
+      const code = (document.getElementById("licenseCodeInput").value || "").trim().toUpperCase();
+      if (VALID_PRO_CODES.includes(code)) {
+        state.isPro = true;
+        saveState();
+        document.getElementById("licenseBox").style.display = "none";
+        renderAll();
+        showToast("⭐ Version PRO activée !");
+      } else {
+        showToast("Code PRO invalide");
+      }
+    });
+
+    document.getElementById("lockProBtn").addEventListener("click", () => {
+      state.isPro = false;
+      saveState();
+      renderAll();
+      showToast("Mode PRO verrouillé");
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "pulsestudio-sauvegarde.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Sauvegarde JSON exportée");
+    });
+
+    document.getElementById("resetAppBtn").addEventListener("click", () => {
+      if (confirm("Voulez-vous vraiment réinitialiser toutes les données de PulseStudio ?")) {
+        stopSequencer();
+        localStorage.removeItem(STORAGE_KEY);
+        state = defaultState();
+        mutedTracks.clear();
+        buildSequencerGrid();
+        renderAll();
+        setupOnboarding();
+        showToast("Application réinitialisée");
+      }
+    });
+
+    const initVol = state.settings.defaultVolume ?? 80;
+    document.getElementById("studioVolRange").value = initVol;
+    document.getElementById("studioVolVal").textContent = `${initVol}%`;
+
+    buildSequencerGrid();
+    buildPiano();
+    setupOnboarding();
+    renderAll();
+  </script>
+</body>
+</html>
